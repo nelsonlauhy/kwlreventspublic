@@ -20,10 +20,6 @@
       height: 100%;
     }
 
-    body.bg-light {
-      overflow: hidden;
-    }
-
     .page-title { font-size:1.4rem; font-weight:700; color:#1e293b; }
 
     .filter-control {
@@ -44,37 +40,12 @@
     }
 
     .events-page-shell{
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .top-controls{
-      flex: 0 0 auto;
-    }
-
-    .content-viewport{
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding-right: 10px;
-      padding-bottom: 1rem;
-      box-sizing: border-box;
-    }
-
-    body.bg-light:has(.events-page-shell.is-month) { overflow: auto; }
-    .events-page-shell.is-month {
-      height: auto;
-      min-height: 0;
       max-width: none;
       padding-inline: clamp(.75rem, 2vw, 2rem);
     }
-    .is-month .content-viewport { overflow: visible; padding: 0; }
-    .is-month #calendarContainer { margin-bottom: 0 !important; }
 
     #eventsContainer{
-      width: calc(100% - 6px);
+      width: 100%;
       box-sizing: border-box;
     }
 
@@ -116,7 +87,7 @@
     .event-card.past .text-secondary,
     .event-card.past .small,
     .event-card.past .thumb-top-title {
-      color:#6b7280 !important;
+      color:#4b5563 !important;
     }
     .event-card.past .badge-room,
     .event-card.past .badge-branch {
@@ -178,7 +149,7 @@
       overflow:hidden;
     }
 
-    .event-title { font-weight:700; }
+    .event-title { font-weight:700; overflow-wrap:anywhere; }
     .event-meta { color:#6c757d; font-size:.9rem; }
     .badge-branch { background:#eef2ff; color:#3730a3; }
     .badge-room { background:#ecfeff; color:#155e75; }
@@ -267,14 +238,17 @@
       .month-evt { font-size:.75rem; line-height:1rem; }
     }
 
+    #calendarContainer { --time-slot-height: 56px; }
+    #calendarContainer:has(.week-grid) { overflow-x:auto; }
     .time-grid{
       display:grid;
-      grid-template-columns:80px repeat(7,1fr);
+      grid-template-columns:4rem repeat(7,minmax(0,1fr));
       border:1px solid #e9ecef;
       border-radius:.75rem;
       overflow:hidden;
       background:#fff;
     }
+    .week-grid { min-width: 42rem; }
     .time-head{
       background:#f8fafc;
       font-weight:600;
@@ -284,27 +258,28 @@
       text-align:center;
     }
     .time-col{ border-right:1px solid #f1f5f9; position:relative; }
-    .time-slot{ border-top:1px dashed #f1f5f9; height:44px; position:relative; }
+    .time-slot{ border-top:1px dashed #f1f5f9; height:var(--time-slot-height); position:relative; }
     .slot-label{
       font-size:.8rem;
       color:#64748b;
       padding:.25rem .5rem;
       border-top:1px dashed #e2e8f0;
-      height:44px;
+      height:var(--time-slot-height);
     }
     .evt-pill{
       position:absolute;
       left:6px;
       right:6px;
       top:2px;
-      padding:.25rem .35rem;
-      font-size:.8rem;
+      padding:0 .35rem;
+      font-size:.85rem;
+      line-height:1.1rem;
+      text-align:left;
       border-radius:.4rem;
       background:#e6f4ff;
       border:1px solid #bfdbfe;
       overflow:hidden;
-      white-space:nowrap;
-      text-overflow:ellipsis;
+      overflow-wrap:anywhere;
       cursor:pointer;
       color:#111827;
     }
@@ -312,7 +287,8 @@
     .evt-pill.past{
       background:#e5e7eb !important;
       border-color:#d1d5db !important;
-      color:#6b7280 !important;
+      color:#4b5563 !important;
+      opacity:1;
     }
 
     .event-detail-meta .badge { margin-right:.35rem; }
@@ -354,28 +330,11 @@
       }
     }
 
-    @media (max-width: 768px){
-      body.bg-light {
-        overflow: auto;
-      }
-      .events-page-shell{
-        height: auto;
-        min-height: 100vh;
-      }
-      .content-viewport{
-        overflow: visible;
-        min-height: auto;
-        padding-right: 0;
-      }
-      #eventsContainer{
-        width:100%;
-      }
-    }
   </style>
 </head>
 <body class="bg-light">
 
-  <main class="container py-3 events-page-shell is-month">
+  <main class="container py-3 events-page-shell">
     <div class="top-controls">
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
         <h1 class="page-title mb-0">Event Calendar</h1>
@@ -409,7 +368,7 @@
     </div>
 
     <div id="contentViewport" class="content-viewport">
-      <div id="calendarContainer" class="mb-4"></div>
+      <div id="calendarContainer"></div>
 
       <div id="eventsLoadStatus" class="text-center text-muted py-4">
         <div id="eventsLoading" class="spinner-border spinner-border-sm me-2" aria-hidden="true"></div>
@@ -526,7 +485,7 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 
   <script src="./js/firebaseConfig.js"></script>
-  <script src="./js/events_public.js?v=20260420-10" defer></script>
+  <script src="./js/events_public.js?v=20260420-11" defer></script>
   <script src="./js/events_comm.js?v=20260420-8" defer></script>
 </body>
 </html>

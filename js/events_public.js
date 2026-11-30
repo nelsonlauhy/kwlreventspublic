@@ -287,8 +287,13 @@
 
       if (!targetCard) return;
 
-      const viewportRect = contentViewport.getBoundingClientRect();
       const targetRect = targetCard.getBoundingClientRect();
+      if (pageShell) {
+        window.scrollTo({ top: Math.max(0, targetRect.top + window.scrollY - 12), behavior: "smooth" });
+        return;
+      }
+
+      const viewportRect = contentViewport.getBoundingClientRect();
       const offset = targetRect.top - viewportRect.top + contentViewport.scrollTop - 12;
 
       contentViewport.scrollTo({
@@ -627,7 +632,6 @@
   // ---------- Render dispatcher ----------
   function render() {
     activeViewButton();
-    pageShell?.classList.toggle("is-month", currentView === "month");
 
     if (currentView === "list") {
       containerCal.style.display = "none";
@@ -840,6 +844,7 @@
 
     const evs = eventsInRange(start, end);
     const hours = Array.from({length:13}, (_,i) => i + 7);
+    const slotHeight = parseFloat(getComputedStyle(containerCal).getPropertyValue("--time-slot-height")) || 44;
 
     const cols = [];
     for (let d = 0; d < 7; d++) {
@@ -861,8 +866,8 @@
 
         const startHour = Math.max(0, (s.getHours() - hours[0]) + s.getMinutes()/60);
         const durHours  = Math.max(0.7, ((ee - s) / (1000*60*60)));
-        const top = Math.min(hours.length - 0.7, startHour) * 44;
-        const height = Math.min(hours.length * 44 - top - 4, Math.max(20, durHours * 44 - 6));
+        const top = Math.min(hours.length - 0.7, startHour) * slotHeight;
+        const height = Math.min(hours.length * slotHeight - top - 4, Math.max(20, durHours * slotHeight - 6));
 
         const display = getEventDisplayColors(e);
         const full = display.disabled ? "full" : "";
@@ -887,7 +892,7 @@
     const labels = hours.map(h => `<div class="slot-label">${String(h).padStart(2,"0")}:00</div>`).join("");
 
     containerCal.innerHTML = `
-      <div class="time-grid">
+      <div class="time-grid week-grid">
         ${heads}
         <div class="time-col">${labels}</div>
         ${cols.join("")}
@@ -903,6 +908,7 @@
 
     const evs = eventsInRange(start, end).sort((a,b)=> (toDate(a.start)?.getTime() || 0) - (toDate(b.start)?.getTime() || 0));
     const hours = Array.from({length:13}, (_,i) => i + 7);
+    const slotHeight = parseFloat(getComputedStyle(containerCal).getPropertyValue("--time-slot-height")) || 44;
 
     const slots = hours.map(() => `<div class="time-slot"></div>`).join("");
 
@@ -912,8 +918,8 @@
 
       const startHour = Math.max(0, (s.getHours() - hours[0]) + s.getMinutes()/60);
       const durHours  = Math.max(0.7, ((ee - s) / (1000*60*60)));
-      const top = Math.min(hours.length - 0.7, startHour) * 44;
-      const height = Math.min(hours.length * 44 - top - 4, Math.max(20, durHours * 44 - 6));
+      const top = Math.min(hours.length - 0.7, startHour) * slotHeight;
+      const height = Math.min(hours.length * slotHeight - top - 4, Math.max(20, durHours * slotHeight - 6));
 
       const display = getEventDisplayColors(e);
       const full = display.disabled ? "full" : "";
