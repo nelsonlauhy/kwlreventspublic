@@ -287,16 +287,12 @@
 
       if (!targetCard) return;
 
+      const scrollArea = pageShell ? containerList : contentViewport;
       const targetRect = targetCard.getBoundingClientRect();
-      if (pageShell) {
-        window.scrollTo({ top: Math.max(0, targetRect.top + window.scrollY - 12), behavior: "smooth" });
-        return;
-      }
+      const viewportRect = scrollArea.getBoundingClientRect();
+      const offset = targetRect.top - viewportRect.top + scrollArea.scrollTop - 12;
 
-      const viewportRect = contentViewport.getBoundingClientRect();
-      const offset = targetRect.top - viewportRect.top + contentViewport.scrollTop - 12;
-
-      contentViewport.scrollTo({
+      scrollArea.scrollTo({
         top: Math.max(0, offset),
         behavior: "smooth"
       });

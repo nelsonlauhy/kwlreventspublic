@@ -47,6 +47,11 @@
     #eventsContainer{
       width: 100%;
       box-sizing: border-box;
+      max-height: min(65vh, 42rem);
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      scrollbar-gutter: stable;
+      align-content: start;
     }
 
     .month-header {
@@ -375,7 +380,7 @@
         <span id="eventsLoadMessage" role="status">Loading events…</span>
         <button id="eventsRetry" type="button" class="btn btn-sm btn-outline-secondary ms-2" hidden>Retry</button>
       </div>
-      <div id="eventsContainer" style="display:none;gap:1rem;"></div>
+      <div id="eventsContainer" role="region" aria-label="Event list" tabindex="0" style="display:none;gap:1rem;"></div>
     </div>
   </main>
 
@@ -485,7 +490,7 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 
   <script src="./js/firebaseConfig.js"></script>
-  <script src="./js/events_public.js?v=20260420-11" defer></script>
+  <script src="./js/events_public.js?v=20260420-12" defer></script>
   <script src="./js/events_comm.js?v=20260420-8" defer></script>
 </body>
 </html>
