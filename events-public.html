@@ -40,8 +40,29 @@
     }
 
     .events-page-shell{
+      --calendar-line: #d3dde9;
+      --calendar-heading: #e1eaf5;
+      --calendar-ink: #223650;
       max-width: none;
       padding-inline: clamp(.75rem, 2vw, 2rem);
+    }
+
+    .top-controls {
+      background:#fff;
+      border:1px solid var(--calendar-line);
+      border-radius:.75rem;
+      padding:.65rem .75rem .2rem;
+      margin-bottom:.6rem;
+    }
+    .top-controls .btn-outline-secondary {
+      --bs-btn-color: var(--calendar-ink);
+      --bs-btn-border-color: #b8c7da;
+      --bs-btn-hover-color: var(--calendar-ink);
+      --bs-btn-hover-bg: #eaf0f8;
+      --bs-btn-hover-border-color: #879ebc;
+      --bs-btn-active-color: #fff;
+      --bs-btn-active-bg: #304c70;
+      --bs-btn-active-border-color: #304c70;
     }
 
     #eventsContainer{
@@ -58,7 +79,9 @@
       font-weight:700;
       font-size:1.1rem;
       margin:1.25rem 0 .5rem;
-      color:#334155;
+      color:var(--calendar-ink);
+      border-bottom:1px solid var(--calendar-line);
+      padding-bottom:.35rem;
       scroll-margin-top: 12px;
     }
 
@@ -172,30 +195,35 @@
     .month-grid{
       display:grid;
       grid-template-columns:repeat(7,minmax(0,1fr));
-      border:1px solid #dce3eb;
+      border:1px solid var(--calendar-line);
       border-radius:.75rem;
       overflow:hidden;
       background:#fff;
     }
     .month-head{
-      background:#f8fafc;
+      background:var(--calendar-heading);
       font-weight:600;
       font-size:.8rem;
-      color:#475569;
+      color:var(--calendar-ink);
       padding:.35rem .5rem;
-      border-right:1px solid #e9ecef;
+      border-right:1px solid var(--calendar-line);
     }
     .month-head:last-child{ border-right:0; }
     .month-cell{
       min-height:112px;
-      border-right:1px solid #f1f5f9;
-      border-top:1px solid #f1f5f9;
+      border-right:1px solid var(--calendar-line);
+      border-top:1px solid var(--calendar-line);
       padding:.25rem .35rem;
       background:#fff;
     }
-    .month-cell.other{ background:#fafafa; color:#94a3b8; }
+    .month-cell:nth-child(7n + 1),
+    .month-cell:nth-child(7n) { background:#f5f8fc; }
+    .month-grid .month-cell.other { background:#eaf0f6; color:#52657d; }
     .month-day{ font-size:.8rem; font-weight:600; line-height:1rem; }
-    .month-cell.today { background:#eff6ff; }
+    .month-grid .month-cell.today {
+      background:#e5efff;
+      box-shadow:inset 0 0 0 2px #7fa5e8;
+    }
     .month-cell.today .month-day { color:#1d4ed8; font-weight:750; }
     .month-evt{
       display:-webkit-box;
@@ -248,27 +276,29 @@
     .time-grid{
       display:grid;
       grid-template-columns:4rem repeat(7,minmax(0,1fr));
-      border:1px solid #e9ecef;
+      border:1px solid var(--calendar-line);
       border-radius:.75rem;
       overflow:hidden;
       background:#fff;
     }
     .week-grid { min-width: 42rem; }
     .time-head{
-      background:#f8fafc;
+      background:var(--calendar-heading);
+      color:var(--calendar-ink);
       font-weight:600;
       font-size:.9rem;
       padding:.5rem;
-      border-right:1px solid #e9ecef;
+      border-right:1px solid var(--calendar-line);
       text-align:center;
     }
-    .time-col{ border-right:1px solid #f1f5f9; position:relative; }
-    .time-slot{ border-top:1px dashed #f1f5f9; height:var(--time-slot-height); position:relative; }
+    .time-col{ border-right:1px solid var(--calendar-line); position:relative; }
+    .time-slot{ border-top:1px dashed var(--calendar-line); height:var(--time-slot-height); position:relative; }
     .slot-label{
       font-size:.8rem;
-      color:#64748b;
+      background:#f0f4f9;
+      color:#475569;
       padding:.25rem .5rem;
-      border-top:1px dashed #e2e8f0;
+      border-top:1px dashed var(--calendar-line);
       height:var(--time-slot-height);
     }
     .evt-pill{
@@ -289,6 +319,7 @@
       color:#111827;
     }
     .evt-pill.full{ opacity:.8; }
+    .time-head .muted { color:#475569; }
     .evt-pill.past{
       background:#e5e7eb !important;
       border-color:#d1d5db !important;
