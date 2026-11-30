@@ -420,7 +420,10 @@
     const startDow = firstOfMonth.getDay();
     const gridStart = new Date(firstOfMonth);
     gridStart.setDate(firstOfMonth.getDate() - startDow);
-    const gridEnd = new Date(gridStart); gridEnd.setDate(gridStart.getDate() + 42);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const cellCount = Math.ceil((startDow + daysInMonth) / 7) * 7;
+    const gridEnd = new Date(gridStart);
+    gridEnd.setDate(gridStart.getDate() + cellCount);
 
     const evs = eventsInRange(gridStart, gridEnd);
 
@@ -438,10 +441,12 @@
     }
 
     const cells = [];
+    const todayKey = truncateToDay(new Date()).toISOString();
     let iter = new Date(gridStart);
-    for (let i=0;i<42;i++) {
+    for (let i = 0; i < cellCount; i++) {
       const isOtherMonth = iter.getMonth() !== month;
       const key = truncateToDay(iter).toISOString();
+      const isToday = key === todayKey;
       const items = (dayMap[key] || []).sort((a,b)=> toDate(a.start)-toDate(b.start));
       const dayNum = iter.getDate();
 
@@ -449,17 +454,27 @@
         const color = normalizeHex(e.color || "#3b82f6");
         const txt = idealTextColor(color);
         const disable = !canRegister(e) ? "full" : "";
-        return `<button class="month-evt ${disable}" data-id="${esc(e._id)}"
+        return `<button type="button" class="month-evt ${disable}" data-id="${esc(e._id)}"
                         title="${esc(e.title || "")}"
                         style="background:${esc(color)};border-color:${esc(color)};color:${esc(txt)};">
                   ${esc(e.title || "Event")}
                 </button>`;
-      }).join("");
+      });
+      const overflow = evHtml.length > 2
+        ? `<details>
+             <summary class="month-more">
+               <span class="month-more-expand">+${evHtml.length - 2} more</span>
+               <span class="month-more-collapse">Show less</span>
+             </summary>
+             ${evHtml.slice(2).join("")}
+           </details>`
+        : "";
 
       cells.push(`
-        <div class="month-cell ${isOtherMonth?'other':''}">
-          <div class="month-day">${dayNum}</div>
-          ${evHtml}
+        <div class="month-cell ${isOtherMonth ? 'other' : ''} ${isToday ? 'today' : ''}">
+          <div class="month-day"${isToday ? ' aria-current="date"' : ''}>${dayNum}</div>
+          ${evHtml.slice(0, 2).join("")}
+          ${overflow}
         </div>
       `);
       iter.setDate(iter.getDate()+1);
@@ -484,6 +499,7 @@
 
     const evs = eventsInRange(start, end);
     const hours = Array.from({length:13}, (_,i)=> i+7); // 07:00 - 19:00
+    const slotHeight = parseFloat(getComputedStyle(containerCal).getPropertyValue("--time-slot-height")) || 44;
 
     const cols = [];
     for (let d=0; d<7; d++) {
@@ -502,8 +518,8 @@
         const s = toDate(e.start), ee = toDate(e.end);
         const startHour = Math.max(0, (s.getHours() - hours[0]) + s.getMinutes()/60);
         const durHours = Math.max(0.7, ((ee - s) / (1000*60*60)));
-        const top = Math.min(hours.length-0.7, startHour) * 44;
-        const height = Math.min(hours.length*44 - top - 4, Math.max(20, durHours*44 - 6));
+        const top = Math.min(hours.length - 0.7, startHour) * slotHeight;
+        const height = Math.min(hours.length * slotHeight - top - 4, Math.max(20, durHours * slotHeight - 6));
         const full = !canRegister(e) ? "full" : "";
         const color = normalizeHex(e.color || "#3b82f6");
         const txt = idealTextColor(color);
@@ -529,7 +545,7 @@
     const labels = hours.map(h=>`<div class="slot-label">${String(h).padStart(2,"0")}:00</div>`).join("");
 
     containerCal.innerHTML = `
-      <div class="time-grid">
+      <div class="time-grid week-grid">
         ${heads}
         <div class="time-col">
           ${labels}
@@ -547,14 +563,15 @@
 
     const evs = eventsInRange(start, end).sort((a,b)=> toDate(a.start)-toDate(b.start));
     const hours = Array.from({length:13}, (_,i)=> i+7);
+    const slotHeight = parseFloat(getComputedStyle(containerCal).getPropertyValue("--time-slot-height")) || 44;
 
     const slots = hours.map(()=>`<div class="time-slot"></div>`).join("");
     const pills = evs.map(e=>{
       const s = toDate(e.start), ee = toDate(e.end);
       const startHour = Math.max(0, (s.getHours() - hours[0]) + s.getMinutes()/60);
       const durHours = Math.max(0.7, ((ee - s) / (1000*60*60)));
-      const top = Math.min(hours.length-0.7, startHour) * 44;
-      const height = Math.min(hours.length*44 - top - 4, Math.max(20, durHours*44 - 6));
+      const top = Math.min(hours.length - 0.7, startHour) * slotHeight;
+      const height = Math.min(hours.length * slotHeight - top - 4, Math.max(20, durHours * slotHeight - 6));
       const full = !canRegister(e) ? "full" : "";
       const color = normalizeHex(e.color || "#3b82f6");
       const txt = idealTextColor(color);
@@ -921,13 +938,13 @@
   // ---------- View navigation ----------
   function gotoToday(){ cursorDate = truncateToDay(new Date()); render(); }
   function prevPeriod(){
-    if (currentView === "month"){ const d=new Date(cursorDate); d.setMonth(d.getMonth()-1); cursorDate=truncateToDay(d); }
+    if (currentView === "month"){ cursorDate = new Date(cursorDate.getFullYear(), cursorDate.getMonth() - 1, 1); }
     else if (currentView === "week"){ const d=new Date(cursorDate); d.setDate(d.getDate()-7); cursorDate=truncateToDay(d); }
     else if (currentView === "day"){ const d=new Date(cursorDate); d.setDate(d.getDate()-1); cursorDate=truncateToDay(d); }
     render();
   }
   function nextPeriod(){
-    if (currentView === "month"){ const d=new Date(cursorDate); d.setMonth(d.getMonth()+1); cursorDate=truncateToDay(d); }
+    if (currentView === "month"){ cursorDate = new Date(cursorDate.getFullYear(), cursorDate.getMonth() + 1, 1); }
     else if (currentView === "week"){ const d=new Date(cursorDate); d.setDate(d.getDate()+7); cursorDate=truncateToDay(d); }
     else if (currentView === "day"){ const d=new Date(cursorDate); d.setDate(d.getDate()+1); cursorDate=truncateToDay(d); }
     render();
