@@ -24,8 +24,7 @@
       overflow: hidden;
     }
 
-    .page-title { display:flex; align-items:center; gap:.5rem; }
-    .page-title img.logo { height:50px; width:auto; display:block; }
+    .page-title { font-size:1.4rem; font-weight:700; color:#1e293b; }
 
     .filter-control {
       height: 38px;
@@ -63,6 +62,10 @@
       padding-bottom: 1rem;
       box-sizing: border-box;
     }
+
+    body.bg-light:has(.events-page-shell.is-month) { overflow: auto; }
+    .events-page-shell.is-month { height: auto; min-height: 0; }
+    .is-month .content-viewport { overflow: visible; padding-right: 0; }
 
     #eventsContainer{
       width: calc(100% - 6px);
@@ -182,12 +185,12 @@
     }
 
     .cal-toolbar{ display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
-    .cal-label{ font-weight:600; min-width: 180px; }
+    .cal-label{ font-weight:650; color:#1e293b; }
 
     .month-grid{
       display:grid;
-      grid-template-columns:repeat(7,1fr);
-      border:1px solid #e9ecef;
+      grid-template-columns:repeat(7,minmax(0,1fr));
+      border:1px solid #dce3eb;
       border-radius:.75rem;
       overflow:hidden;
       background:#fff;
@@ -195,26 +198,33 @@
     .month-head{
       background:#f8fafc;
       font-weight:600;
-      font-size:.9rem;
-      padding:.5rem;
+      font-size:.8rem;
+      color:#475569;
+      padding:.35rem .5rem;
       border-right:1px solid #e9ecef;
     }
     .month-head:last-child{ border-right:0; }
     .month-cell{
-      min-height:120px;
+      min-height:84px;
       border-right:1px solid #f1f5f9;
       border-top:1px solid #f1f5f9;
-      padding:.35rem;
+      padding:.25rem .35rem;
       background:#fff;
     }
     .month-cell.other{ background:#fafafa; color:#94a3b8; }
-    .month-day{ font-size:.85rem; font-weight:600; }
+    .month-day{ font-size:.8rem; font-weight:600; line-height:1rem; }
+    .month-cell.today { background:#eff6ff; }
+    .month-cell.today .month-day { color:#1d4ed8; font-weight:750; }
     .month-evt{
       display:block;
       width:100%;
       font-size:.8rem;
-      padding:.2rem .35rem;
-      margin:.25rem 0;
+      padding:0 .3rem;
+      margin:.15rem 0;
+      line-height:1.05rem;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
       border-radius:.35rem;
       border:1px solid #e2e8f0;
       background:#ffffff;
@@ -227,6 +237,25 @@
       background:#e5e7eb !important;
       border-color:#d1d5db !important;
       color:#6b7280 !important;
+    }
+    .month-more {
+      display:block;
+      font-size:.72rem;
+      font-weight:600;
+      line-height:1rem;
+      padding:0 .3rem;
+      color:#1d4ed8;
+      cursor:pointer;
+    }
+    .month-more::-webkit-details-marker { display:none; }
+    .month-more:hover { text-decoration:underline; }
+    .month-cell details[open] .month-more-expand,
+    .month-cell details:not([open]) .month-more-collapse { display:none; }
+
+    @media (max-width:576px) {
+      .month-head, .month-cell { padding-inline:.2rem; }
+      .month-evt, .month-more { padding-inline:.15rem; }
+      .month-evt { font-size:.73rem; }
     }
 
     .time-grid{
@@ -337,24 +366,21 @@
 </head>
 <body class="bg-light">
 
-  <main class="container py-4 events-page-shell">
+  <main class="container py-3 events-page-shell is-month">
     <div class="top-controls">
-      <div class="d-flex align-items-center justify-content-between flex-wrap mb-3" style="row-gap:.5rem;">
-        <h3 class="page-title mb-0">
-          <img src="/images/logos.png" alt="KW Living" class="logo me-2">
-          <span><i class="bi bi-calendar-event me-1"></i>Event Calendar</span>
-        </h3>
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+        <h1 class="page-title mb-0">Event Calendar</h1>
 
         <div class="control-row">
-          <select id="branchFilter" class="form-select filter-control">
+          <select id="branchFilter" class="form-select filter-control" aria-label="Event location">
             <option value="ALL">All locations</option>
           </select>
 
-          <input id="searchInput" class="form-control filter-control" placeholder="Search title, room, description…" />
+          <input id="searchInput" type="search" class="form-control filter-control" aria-label="Search events" placeholder="Search events" />
         </div>
       </div>
 
-      <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap" style="row-gap:.5rem;">
+      <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
         <div class="btn-group" role="group" aria-label="View">
           <button class="btn btn-outline-secondary btn-sm active" id="btnMonth">Month</button>
           <button class="btn btn-outline-secondary btn-sm" id="btnWeek">Week</button>
@@ -363,10 +389,10 @@
         </div>
 
         <div class="cal-toolbar">
-          <div class="btn-group btn-group-sm" role="group">
-            <button class="btn btn-outline-secondary" id="btnPrev"><i class="bi bi-chevron-left"></i></button>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Calendar navigation">
+            <button class="btn btn-outline-secondary" id="btnPrev" aria-label="Previous period"><i class="bi bi-chevron-left"></i></button>
             <button class="btn btn-outline-secondary" id="btnToday">Today</button>
-            <button class="btn btn-outline-secondary" id="btnNext"><i class="bi bi-chevron-right"></i></button>
+            <button class="btn btn-outline-secondary" id="btnNext" aria-label="Next period"><i class="bi bi-chevron-right"></i></button>
           </div>
           <span class="cal-label" id="calLabel">Loading…</span>
         </div>
@@ -491,7 +517,7 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 
   <script src="./js/firebaseConfig.js"></script>
-  <script src="./js/events_public.js?v=20260420-9" defer></script>
+  <script src="./js/events_public.js?v=20260420-10" defer></script>
   <script src="./js/events_comm.js?v=20260420-8" defer></script>
 </body>
 </html>

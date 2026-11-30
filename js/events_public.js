@@ -14,6 +14,7 @@
   // ---------- DOM ----------
   const containerList = document.getElementById("eventsContainer");
   const containerCal  = document.getElementById("calendarContainer");
+  const pageShell = document.querySelector(".events-page-shell");
   const eventsLoadStatus = document.getElementById("eventsLoadStatus");
   const eventsLoading = document.getElementById("eventsLoading");
   const eventsLoadMessage = document.getElementById("eventsLoadMessage");
@@ -626,6 +627,7 @@
   // ---------- Render dispatcher ----------
   function render() {
     activeViewButton();
+    pageShell?.classList.toggle("is-month", currentView === "month");
 
     if (currentView === "list") {
       containerCal.style.display = "none";
@@ -755,8 +757,10 @@
 
     const firstOfMonth = new Date(year, month, 1);
     const gridStart = startOfWeek(firstOfMonth);
-    const gridEnd = new Date(gridStart);
-    gridEnd.setDate(gridStart.getDate() + 42);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const cellCount = Math.ceil((firstOfMonth.getDay() + daysInMonth) / 7) * 7;
+    const gridEnd = addDays(gridStart, cellCount);
+    const today = truncateToDay(new Date()).getTime();
 
     const evs = eventsInRange(gridStart, gridEnd);
 
@@ -765,11 +769,11 @@
       const s = toDate(ev.start);
       const e = toDate(ev.end) || s;
 
-      let d = truncateToDay(s);
+      let d = s < gridStart ? new Date(gridStart) : truncateToDay(s);
       const last = truncateToDay(e);
 
-      while (d <= last) {
-        const key = d.toISOString().slice(0,10);
+      while (d <= last && d < gridEnd) {
+        const key = d.getTime();
         (dayMap[key] ||= []).push(ev);
         d.setDate(d.getDate() + 1);
       }
@@ -785,9 +789,10 @@
     const cells = [];
     let iter = new Date(gridStart);
 
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < cellCount; i++) {
       const isOther = iter.getMonth() !== month;
-      const key = iter.toISOString().slice(0,10);
+      const key = iter.getTime();
+      const isToday = key === today;
       const items = (dayMap[key] || []).sort((a,b) => (toDate(a.start)?.getTime() || 0) - (toDate(b.start)?.getTime() || 0));
 
       const evHtml = items.map(e => {
@@ -795,17 +800,27 @@
         const disable = display.disabled ? "full" : "";
         const pastCls = display.past ? "past" : "";
 
-        return `<button class="month-evt ${disable} ${pastCls}" data-id="${esc(e._id)}"
+        return `<button type="button" class="month-evt ${disable} ${pastCls}" data-id="${esc(e._id)}"
                         title="${esc(e.title || "")}"
                         style="background:${esc(display.bg)};border-color:${esc(display.border)};color:${esc(display.text)};">
                   ${esc(e.title || "Event")}
                 </button>`;
-      }).join("");
+      });
+      const overflow = evHtml.length > 2
+        ? `<details>
+             <summary class="month-more">
+               <span class="month-more-expand">+${evHtml.length - 2} more</span>
+               <span class="month-more-collapse">Show less</span>
+             </summary>
+             ${evHtml.slice(2).join("")}
+           </details>`
+        : "";
 
       cells.push(`
-        <div class="month-cell ${isOther ? 'other' : ''}">
-          <div class="month-day">${iter.getDate()}</div>
-          ${evHtml}
+        <div class="month-cell ${isOther ? 'other' : ''} ${isToday ? 'today' : ''}">
+          <div class="month-day"${isToday ? ' aria-current="date"' : ''}>${iter.getDate()}</div>
+          ${evHtml.slice(0, 2).join("")}
+          ${overflow}
         </div>
       `);
 
@@ -1313,9 +1328,7 @@
 
   function prevPeriod() {
     if (currentView === "month") {
-      const d = new Date(cursorDate);
-      d.setMonth(d.getMonth() - 1);
-      cursorDate = truncateToDay(d);
+      cursorDate = new Date(cursorDate.getFullYear(), cursorDate.getMonth() - 1, 1);
     } else if (currentView === "week") {
       const d = new Date(cursorDate);
       d.setDate(d.getDate() - 7);
@@ -1330,9 +1343,7 @@
 
   function nextPeriod() {
     if (currentView === "month") {
-      const d = new Date(cursorDate);
-      d.setMonth(d.getMonth() + 1);
-      cursorDate = truncateToDay(d);
+      cursorDate = new Date(cursorDate.getFullYear(), cursorDate.getMonth() + 1, 1);
     } else if (currentView === "week") {
       const d = new Date(cursorDate);
       d.setDate(d.getDate() + 7);
