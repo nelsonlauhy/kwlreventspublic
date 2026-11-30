@@ -376,11 +376,12 @@
     <div id="contentViewport" class="content-viewport">
       <div id="calendarContainer" class="mb-4"></div>
 
-      <div id="eventsContainer" class="d-grid" style="gap:1rem;">
-        <div class="text-center text-muted py-4">
-          <div class="spinner-border spinner-border-sm me-2"></div> Loading events…
-        </div>
+      <div id="eventsLoadStatus" class="text-center text-muted py-4">
+        <div id="eventsLoading" class="spinner-border spinner-border-sm me-2" aria-hidden="true"></div>
+        <span id="eventsLoadMessage" role="status">Loading events…</span>
+        <button id="eventsRetry" type="button" class="btn btn-sm btn-outline-secondary ms-2" hidden>Retry</button>
       </div>
+      <div id="eventsContainer" style="display:none;gap:1rem;"></div>
     </div>
   </main>
 
@@ -490,7 +491,7 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 
   <script src="./js/firebaseConfig.js"></script>
-  <script src="./js/events_public.js?v=20260420-8" defer></script>
+  <script src="./js/events_public.js?v=20260420-9" defer></script>
   <script src="./js/events_comm.js?v=20260420-8" defer></script>
 </body>
 </html>

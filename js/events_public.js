@@ -14,6 +14,10 @@
   // ---------- DOM ----------
   const containerList = document.getElementById("eventsContainer");
   const containerCal  = document.getElementById("calendarContainer");
+  const eventsLoadStatus = document.getElementById("eventsLoadStatus");
+  const eventsLoading = document.getElementById("eventsLoading");
+  const eventsLoadMessage = document.getElementById("eventsLoadMessage");
+  const eventsRetry = document.getElementById("eventsRetry");
   const contentViewport = document.getElementById("contentViewport");
   const branchFilter  = document.getElementById("branchFilter");
   const searchInput   = document.getElementById("searchInput");
@@ -78,6 +82,7 @@
   let allEvents = [];
   let filtered  = [];
   let unsubscribeEvents = null;
+  let eventsLoadTimer;
   const resourceCache = Object.create(null);
 
   let currentView = "month";
@@ -1083,6 +1088,21 @@
   }
 
   // ---------- Data load ----------
+  function showEventsLoadStatus(message, { loading = false, retry = false } = {}) {
+    if (!eventsLoadStatus) return;
+
+    eventsLoadStatus.hidden = !message;
+    eventsLoading.hidden = !loading;
+    eventsLoadMessage.textContent = message;
+    eventsRetry.hidden = !retry;
+  }
+
+  function finishEventsLoad(message = "") {
+    clearTimeout(eventsLoadTimer);
+    showEventsLoadStatus(message, { retry: Boolean(message) });
+    if (!eventsLoadStatus && message) containerList.textContent = message;
+  }
+
   async function loadBranches() {
     const set = new Set();
 
@@ -1125,16 +1145,21 @@
       unsubscribeEvents = null;
     }
 
-    const col = window.db.collection("events");
+    clearTimeout(eventsLoadTimer);
+    showEventsLoadStatus("Loading events…", { loading: true });
+    eventsLoadTimer = setTimeout(() => {
+      showEventsLoadStatus("Events are taking too long to load.", { retry: true });
+    }, 15000);
 
     try {
-      unsubscribeEvents = col
+      unsubscribeEvents = window.db.collection("events")
         .where("visibility","==","public")
         .where("status","==","published")
         .orderBy("start","desc")
         .onSnapshot(snap => {
           allEvents = snap.docs.map(d => ({ _id: d.id, ...d.data() }));
           applyFilter();
+          finishEventsLoad();
         }, err => {
           console.warn("events preferred query error; falling back:", err);
           fallbackEventsListener();
@@ -1146,10 +1171,8 @@
   }
 
   function fallbackEventsListener() {
-    const col = window.db.collection("events");
-
     try {
-      unsubscribeEvents = col.onSnapshot(snap => {
+      unsubscribeEvents = window.db.collection("events").onSnapshot(snap => {
         const rows = snap.docs.map(d => ({ _id: d.id, ...d.data() }));
         allEvents = rows
           .filter(ev => ev.visibility === "public" && ev.status === "published")
@@ -1159,13 +1182,14 @@
             return db - da;
           });
         applyFilter();
+        finishEventsLoad();
       }, err => {
         console.error("events fallback listener failed:", err);
-        containerList.innerHTML = `<div class="text-danger py-4 text-center">Failed to load events.</div>`;
+        finishEventsLoad("Failed to load events.");
       });
     } catch (err) {
       console.error("events fallback threw:", err);
-      containerList.innerHTML = `<div class="text-danger py-4 text-center">Failed to load events.</div>`;
+      finishEventsLoad("Failed to load events.");
     }
   }
 
@@ -1347,18 +1371,17 @@
   });
 
   // ---------- Init ----------
-  document.addEventListener("DOMContentLoaded", async () => {
+  document.addEventListener("DOMContentLoaded", () => {
     if (!window.db) {
-      containerList.innerHTML = `<div class="text-danger py-4 text-center">Firestore not initialized.</div>`;
+      finishEventsLoad("Events could not initialize. Reload the page to try again.");
+      if (eventsRetry) eventsRetry.hidden = true;
       return;
     }
 
     currentView = "month";
     cursorDate = truncateToDay(new Date());
 
-    await loadBranches();
-    attachEventsListener();
-
+    eventsRetry?.addEventListener("click", attachEventsListener);
     branchFilter.addEventListener("change", applyFilter);
     searchInput.addEventListener("input", () => {
       clearTimeout(searchInput._t);
@@ -1374,6 +1397,9 @@
     btnPrev .addEventListener("click", prevPeriod);
     btnNext .addEventListener("click", nextPeriod);
 
+    containerList.classList.remove("d-grid");
     render();
+    attachEventsListener();
+    loadBranches();
   });
 })();
